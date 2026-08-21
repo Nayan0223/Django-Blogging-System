@@ -255,5 +255,13 @@ Give this repository a ⭐ on GitHub.
 This project is licensed under the MIT License.
 
 ---
+admin  
+sometime admin paswrd change 
+python manage.py changepassword <username>
+python manage.py changepassword admin
+
+
+
+3rd method python manage.py createsuperuser
 
 ## Thank You ❤️
