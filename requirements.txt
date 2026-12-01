@@ -3,3 +3,9 @@ Pillow>=10.0
 django-ckeditor>=6.7
 django-taggit>=5.0
 
+<<<<<<< HEAD
+=======
+# Helpful Admin Commands:
+# python manage.py createsuperuser
+# python manage.py changepassword <username>
+>>>>>>> 5afb058 (Msb New Read md)

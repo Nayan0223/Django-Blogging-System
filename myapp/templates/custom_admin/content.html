@@ -9,9 +9,12 @@
     <div style="background: white; padding: 3rem; border-radius: 12px; text-align: center; border: 1px dashed #e2e8f0;">
         <i class="fas fa-tools" style="font-size: 3rem; color: #cbd5e1; margin-bottom: 1rem;"></i>
         <h3 style="color: #64748b;">Content Management Tools</h3>
-        <p style="color: #94a3b8;">Manage Categories, Tags, and Static Pages here.</p>
-        <a href="{% url 'admin_categories' %}" class="btn-primary"
-            style="margin-top: 1rem; display: inline-block; text-decoration: none;">Manage Categories</a>
+        <p style="color: #94a3b8;">Manage Categories ({{ total_categories }}), Tags ({{ total_tags }}), and Posts ({{ total_posts }}) from one place.</p>
+        <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1.25rem;">
+            <a href="{% url 'admin_categories' %}" class="btn-primary" style="text-decoration: none;">Manage Categories</a>
+            <a href="{% url 'admin_tags' %}" class="btn-primary" style="text-decoration: none;">Manage Tags</a>
+            <a href="{% url 'admin_post_list' %}" class="btn-primary" style="text-decoration: none;">Manage Posts</a>
+        </div>
     </div>
 </div>
 {% endblock %}

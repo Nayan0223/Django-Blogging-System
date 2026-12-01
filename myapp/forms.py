@@ -108,9 +108,6 @@ class AdminUserCreationForm(UserCreationForm):
         return user
 
 
-        return user
-
-
 class UserProfileForm(forms.ModelForm):
     class Meta:
         model = UserProfile

@@ -1,6 +1,19 @@
 # myapp/admin.py
 from django.contrib import admin
-from .models import Post, Comment, Subscriber
+from .models import Post, Comment, Subscriber, Category, UserProfile
+
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = ('name', 'slug', 'created_at')
+    prepopulated_fields = {'slug': ('name',)}
+    search_fields = ('name', 'slug')
+
+
+@admin.register(UserProfile)
+class UserProfileAdmin(admin.ModelAdmin):
+    list_display = ('user', 'website')
+    search_fields = ('user__username', 'user__email', 'bio')
 
 @admin.register(Subscriber)
 class SubscriberAdmin(admin.ModelAdmin):

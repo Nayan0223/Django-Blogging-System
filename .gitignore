@@ -1,0 +1,27 @@
+# Python / Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Virtual Environments
+.venv/
+venv/
+env/
+
+# Environment & Local Database
+.env
+db.sqlite3
+db.sqlite3-journal
+
+# Django static/media generated locally
+/staticfiles/
+
+# macOS / IDE / Temp
+.DS_Store
+.vscode/
+.idea/
+*.log
+stops

@@ -37,6 +37,18 @@ def home(request):
     })
 
 
+def _attach_parent_comment(comment, post, parent_id):
+    """Attach a parent comment when parent_id references a valid comment on the same post."""
+    if not parent_id:
+        return
+    try:
+        parent_comment = Comment.objects.get(id=parent_id)
+    except (Comment.DoesNotExist, ValueError):
+        return
+    if parent_comment.post == post:
+        comment.parent = parent_comment
+
+
 def post_detail(request, pk):
     """View individual post with comments"""
     post = get_object_or_404(Post, pk=pk)
@@ -51,49 +63,17 @@ def post_detail(request, pk):
     comments = post.comments.filter(is_approved=True, parent=None).order_by('-created_at')
 
     if request.method == 'POST':
-        if request.user.is_authenticated:
-            form = CommentForm(request.POST)
-            if form.is_valid():
-                comment = form.save(commit=False)
-                comment.post = post
-                comment.author = request.user
-                
-                # Check for parent comment (Reply)
-                parent_id = request.POST.get('parent_id')
-                if parent_id:
-                    parent_comment = Comment.objects.get(id=parent_id)
-                    # Optional: Check if parent belongs to same post to prevent misuse
-                    if parent_comment.post == post:
-                         comment.parent = parent_comment
-
-                comment.save()
-                messages.success(request, 'Your comment has been posted successfully!')
-                return redirect('post_detail', pk=post.pk)
-        else:
-            form = GuestCommentForm(request.POST)
-            if form.is_valid():
-                comment = form.save(commit=False)
-                comment.post = post
-                comment.author = None  # Explicitly set author to None for guests
-                
-                # Check for parent comment (Reply)
-                parent_id = request.POST.get('parent_id')
-                if parent_id:
-                     try:
-                        parent_comment = Comment.objects.get(id=parent_id)
-                        if parent_comment.post == post:
-                            comment.parent = parent_comment
-                     except Comment.DoesNotExist:
-                        pass
-                        
-                comment.save()
-                messages.success(request, 'Your comment has been posted successfully!')
-                return redirect('post_detail', pk=post.pk)
+        form = CommentForm(request.POST) if request.user.is_authenticated else GuestCommentForm(request.POST)
+        if form.is_valid():
+            comment = form.save(commit=False)
+            comment.post = post
+            comment.author = request.user if request.user.is_authenticated else None
+            _attach_parent_comment(comment, post, request.POST.get('parent_id'))
+            comment.save()
+            messages.success(request, 'Your comment has been posted successfully!')
+            return redirect('post_detail', pk=post.pk)
     else:
-        if request.user.is_authenticated:
-            form = CommentForm()
-        else:
-            form = GuestCommentForm()
+        form = CommentForm() if request.user.is_authenticated else GuestCommentForm()
 
     return render(request, 'blog/post_detail.html', {
         'post': post,
@@ -113,6 +93,7 @@ def create_post(request):
             post = form.save(commit=False)
             post.author = request.user
             post.save()
+            form.save_m2m()
             messages.success(request, 'Post created successfully!')
             return redirect('my_posts')
     else:
@@ -505,6 +486,10 @@ def admin_users(request):
 
 @login_required
 def admin_post_list(request):
+    if not request.user.is_superuser:
+        messages.error(request, "Access denied. Admin privileges required.")
+        return redirect('home')
+
     search_query = request.GET.get('q', '')
     status_filter = request.GET.get('status', '')
 
@@ -573,8 +558,11 @@ def admin_content(request):
     """Admin: Content Management"""
     if not request.user.is_superuser:
         return redirect('home')
-    # Placeholder for categories or other content
-    return render(request, 'custom_admin/content.html')
+    return render(request, 'custom_admin/content.html', {
+        'total_categories': Category.objects.count(),
+        'total_tags': Tag.objects.count(),
+        'total_posts': Post.objects.count(),
+    })
 
 @login_required
 def admin_delete_user(request, pk):
@@ -686,7 +674,7 @@ def admin_categories(request):
     search_query = request.GET.get('q', '')
     category_list = Category.objects.annotate(
         post_count=Count('posts')
-    )
+    ).order_by('name')
 
     if search_query:
         category_list = category_list.filter(
@@ -732,7 +720,7 @@ def admin_tags(request):
             return redirect('admin_tags')
 
     search_query = request.GET.get('q', '')
-    tag_list = Tag.objects.all()
+    tag_list = Tag.objects.all().order_by('name')
 
     if search_query:
         tag_list = tag_list.filter(
@@ -758,7 +746,6 @@ def admin_tags(request):
 
 
 @login_required
-@login_required
 def admin_delete_tag(request, pk):
     """Admin: Delete Tag"""
     if not request.user.is_superuser:
@@ -771,6 +758,7 @@ def admin_delete_tag(request, pk):
     return redirect('admin_tags')
 
 
+@login_required
 def admin_delete_category(request, pk):
     """Admin: Delete Category"""
     if not request.user.is_superuser:
